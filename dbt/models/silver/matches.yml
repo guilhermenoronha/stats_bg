@@ -1,5 +1,5 @@
 models:
-  - name: matches      
+  - name: matches
     description: "Contains every players' matches."    
     columns:
       - name: date     
@@ -33,18 +33,28 @@ models:
       - name: notes
         description: "Additional notes recorded for the match."
       - name: rank       
-        description: "Players' rank."
-      - name: game_owner_id
-        description: "Game owner player id."
+        description: "Players' rank in the match."
+      - name: inverse_rank
+        description: >
+          Inverse rank of the players in the match. 
+          This column is used to:
+              - Identify the last player in the rank (inverse_rank = 1).
+              - Identify how many opponents a player beat in the match (inverse_rank - 1).
+      - name: dense_rank
+        description: "Used to calculate the second players of each match (dense_rank = 2)."
       - name: player_membership
         description: "Player membership category."
         tests:
           - not_null
           - accepted_values:
               values: ['M', 'G']
+      - name: novelty_score
+        description: >
+          Measures how the game is new on the play group. 
+          Every time a game is played it's novelty score is decreased.
       - name: game_playing_time_real_hr
         tests:
           - not_null      
         description: "Time played per session in hh:mm:ss."    
       - name: weighted_rank
-        description: '{{ doc("weighted_rank_matches") }}'                  
+        description: '{{ doc("weighted_rank_matches") }}'

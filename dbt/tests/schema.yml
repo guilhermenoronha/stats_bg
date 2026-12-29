@@ -1,0 +1,5 @@
+data_tests:
+  - name: assert_rank_equal_to_inverse_rank
+    description: >
+      Assert that inverse_rank is correctly derived from rank.
+      For each match, the sum of rank must equal the sum of inverse_rank.        

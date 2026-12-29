@@ -1,4 +1,5 @@
 from sqlalchemy import create_engine, text
+from sqlalchemy.types import Text, Integer
 import pandas as pd
 import stats_bg.board_games as bg
 import logging
@@ -64,7 +65,7 @@ class PostgresUtils:
             db (str): database name
             schema (str): schema name
             table (str): table name
-            columns (list[str]): columns to retrieve
+            columns (list[str]): columns to retrieve. If none return all columns.
 
         Returns:
             DataFrame: table
@@ -108,7 +109,17 @@ class PostgresUtils:
         if mode == "replace":
             self.truncate_table(schema, table_name)
         with self.engine.begin() as conn:
-            df.to_sql(name=table_name, con=conn, if_exists="append", schema=schema, index=False)
+            df.to_sql(
+                name=table_name, 
+                con=conn, 
+                if_exists="append", 
+                schema=schema, 
+                index=False,
+                    dtype={
+                        "notes": Text(),
+                        "match_id": Integer()
+                    }
+            )
             if mode.lower() == "replace":
                 logging.info(
                     f"Table {table_name} was successfully created with {len(df)} rows."

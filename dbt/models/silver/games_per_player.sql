@@ -13,3 +13,4 @@ WITH
  )
 
  SELECT * FROM final
+ where player is not null

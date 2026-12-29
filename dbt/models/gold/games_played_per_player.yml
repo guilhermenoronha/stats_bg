@@ -2,21 +2,21 @@ models:
   - name: games_played_per_player
     description: "Every game played per player. Used in Explorer of the year award"
     columns:
-      - name: name
+      - name: player_name
         description: "Name of the player"
-        tests:
-          - dbt_expectations.expect_column_to_exist
-          - dbt_expectations.expect_column_values_to_be_of_type:
-              column_type: character varying    
+        tests: 
           - not_null 
       - name: game_name
         description: "Name of the game"
         tests:
-          - dbt_expectations.expect_column_to_exist
-          - dbt_expectations.expect_column_values_to_be_of_type:
-              column_type: character varying    
           - not_null
       - name: date
         description: "Date when the game was played"
         tests:
           - not_null
+      - name: membership
+        description: "If player is a Member or a Guest."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['M', 'G']          

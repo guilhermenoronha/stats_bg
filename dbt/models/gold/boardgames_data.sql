@@ -19,7 +19,7 @@ with
 
 select 
 	 g.name
-    ,g.game_type
+    ,coalesce(g.game_type, 'B') as game_type
     ,g.ludopedia_url
     ,g.min_age
     ,g.min_players
