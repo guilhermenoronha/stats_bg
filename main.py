@@ -63,24 +63,39 @@ def main():
             new_bgs.extend(bg.get_bgs(acquired_bgs))
             # block to add played boardgames without owners
             matches_table = create_matches_table()
-            bg_names_without_owners = matches_table[~matches_table["game_name"].isin(current_bgs["NAME"])]
-            dedup_bg_names_without_owners = bg_names_without_owners["game_name"].drop_duplicates().to_list()
+            bg_names_without_owners = matches_table[
+                ~matches_table["game_name"].str.strip().isin(
+                    current_bgs["NAME"].str.strip()
+                )
+            ]
+            dedup_bg_names_without_owners = (
+                bg_names_without_owners["game_name"]
+                .str.strip()
+                .drop_duplicates()
+                .to_list()
+            )
             bgs_without_owners = bg.get_bgs_by_name(dedup_bg_names_without_owners)
             new_bgs.extend(bgs_without_owners)
             if new_bgs:
-                new_bgs =  bg.create_board_games_table(new_bgs)
+                new_bgs = bg.create_board_games_table(new_bgs)
+                new_bgs.drop_duplicates(inplace=True)
                 pu.save_table(new_bgs, schema, "GAMES", mode="append")    
         elif search == "full_refresh":
             bgs = bg.get_all_bgs(players)
             pu.save_table(bg.create_board_games_table(bgs), schema, "GAMES")
             pu.save_table(bg.create_bg_owners_table(bgs), schema, "BG_OWNERS")
     if mode in ["metadata", "all"]:
+        # arrumar aqui. Se upsert pegar bgs no banco
+        # REFATORAR ISSO. PEGAR METADADOS JUNTO COM O BOARDGAME PARA FAZER MENOS REQUISIÇÕES
         try:
+            if search == "upsert":
+                bgs = pu.get_table_data(db, schema, "GAMES")
             bgs
         except:
             players = pu.get_table_data(db, schema, "PLAYERS", ["ID", "LUDOPEDIA_NICKNAME"])
             bgs = bg.get_all_bgs(players)
         games = pu.get_games_data(db, schema, ["ID", "LUDOPEDIA_URL"])
+
         pu.save_table(bg.create_bg_domains_table(games), schema, "BG_DOMAINS")
         pu.save_table(bg.create_bg_themes_table(bgs), schema, "BG_THEMES")
         pu.save_table(bg.create_bg_categories_table(bgs), schema, "BG_CATEGORIES")

@@ -31,9 +31,11 @@ final as (
         m."player_name"::varchar as player_name,
         m."score"::float as score,
         m."rank"::integer as rank,
+        (rank() over (partition by m."match_id" order by m."rank" desc)) as inverse_rank,
+        (dense_rank() over (partition by m."match_id" order by m."rank" asc)) as dense_rank,
+        1.0/dense_rank() over(partition by game_name order by date) as novelty_score,
         m."notes"::varchar as notes,
         p."ID"::integer as player_id,
-        p2."ID"::integer as game_owner_id,
         coalesce(p."MEMBERSHIP", 'G')::varchar as player_membership,
         round(
             cast(
@@ -50,7 +52,6 @@ final as (
         g."id"::integer as game_id
     from matches m
     left join players p on m."player_name" = p."NAME"
-    left join players p2 on m."game_owner" = p2."NAME"
     left join games g on g."name" = m."game_name"
 )
 

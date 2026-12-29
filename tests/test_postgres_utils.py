@@ -1,6 +1,7 @@
 import pandas as pd
 import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
+from sqlalchemy.types import Integer, Text
 
 from stats_bg.postgres_utils import PostgresUtils
 
@@ -106,42 +107,35 @@ def test_get_games_data_bootstraps_games_table_on_read_failure(
     mock_save_table.assert_called_once_with(bgs_df, "public", "GAMES")
 
 
+@pytest.mark.parametrize("mode", ["replace", "append"])
 @patch("stats_bg.postgres_utils.create_engine")
 @patch("stats_bg.postgres_utils.PostgresUtils.truncate_table")
 @patch("pandas.DataFrame.to_sql")
-def test_save_table_replace_truncates_and_appends(
-    mock_to_sql, mock_truncate_table, mock_create_engine
+def test_save_table_writes_matches_with_explicit_types(
+    mock_to_sql, mock_truncate_table, mock_create_engine, mode
 ):
     engine, conn = _mock_engine_with_transaction()
     mock_create_engine.return_value = engine
-    df = pd.DataFrame({"A": [1, 2]})
+    df = pd.DataFrame({"match_id": [1, 2], "notes": ["First match", None]})
     postgres_utils = PostgresUtils("conn")
 
-    postgres_utils.save_table(df, "public", "TBL", mode="replace")
+    postgres_utils.save_table(df, "public", "MATCHES", mode=mode)
 
-    mock_truncate_table.assert_called_once_with("public", "TBL")
+    if mode == "replace":
+        mock_truncate_table.assert_called_once_with("public", "MATCHES")
+    else:
+        mock_truncate_table.assert_not_called()
     mock_to_sql.assert_called_once_with(
-        name="TBL", con=conn, if_exists="append", schema="public", index=False
+        name="MATCHES",
+        con=conn,
+        if_exists="append",
+        schema="public",
+        index=False,
+        dtype=ANY,
     )
-
-
-@patch("stats_bg.postgres_utils.create_engine")
-@patch("stats_bg.postgres_utils.PostgresUtils.truncate_table")
-@patch("pandas.DataFrame.to_sql")
-def test_save_table_append_does_not_truncate(
-    mock_to_sql, mock_truncate_table, mock_create_engine
-):
-    engine, conn = _mock_engine_with_transaction()
-    mock_create_engine.return_value = engine
-    df = pd.DataFrame({"A": [1]})
-    postgres_utils = PostgresUtils("conn")
-
-    postgres_utils.save_table(df, "public", "TBL", mode="append")
-
-    mock_truncate_table.assert_not_called()
-    mock_to_sql.assert_called_once_with(
-        name="TBL", con=conn, if_exists="append", schema="public", index=False
-    )
+    dtype = mock_to_sql.call_args.kwargs["dtype"]
+    assert isinstance(dtype["notes"], Text)
+    assert isinstance(dtype["match_id"], Integer)
 
 
 @patch("stats_bg.postgres_utils.create_engine")
